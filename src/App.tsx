@@ -6,11 +6,26 @@ import { Dashboard } from "./components/Dashboard";
 import { DailyChallenge } from "./components/DailyChallenge";
 import { QuizPanel } from "./components/QuizPanel";
 import { BossPanel } from "./components/BossPanel";
+import { OnboardingGuide } from "./components/OnboardingGuide";
+import { ProgressTransfer } from "./components/ProgressTransfer";
 import { getQuestById, getQuestStatus } from "./engine/progression";
 import { useGameState } from "./hooks/useGameState";
 
 export const App = () => {
-  const { state, quests, questions, derived, beginQuest, finishQuest, submitQuiz } = useGameState();
+  const {
+    state,
+    quests,
+    questions,
+    derived,
+    beginQuest,
+    finishQuest,
+    submitQuiz,
+    createPracticeSet,
+    nextOnboardingStep,
+    closeOnboarding,
+    exportProgress,
+    importProgress,
+  } = useGameState();
   const [selectedQuestId, setSelectedQuestId] = useState(quests[0]?.id ?? "");
 
   useEffect(() => {
@@ -59,7 +74,12 @@ export const App = () => {
       <div className="ambient ambient-a" />
       <div className="ambient ambient-b" />
       <main className="app-layout">
-        <Header level={derived.level} state={state} badgeCount={derived.badgeCount} />
+        <Header
+          level={derived.level}
+          state={state}
+          badgeCount={derived.badgeCount}
+          dueQuestionCount={derived.dueQuestionCount}
+        />
         <div className="two-col">
           <div className="stack">
             <DailyChallenge quest={derived.dailyChallenge} onJump={setSelectedQuestId} />
@@ -90,11 +110,25 @@ export const App = () => {
               weakAreaHints={derived.weakAreaHints}
               recommendedTitles={recommendedTitles}
               activity={state.activity}
+              dueQuestionCount={derived.dueQuestionCount}
             />
-            <QuizPanel questions={questions} onSubmit={submitQuiz} />
+            <QuizPanel
+              questions={questions}
+              reviewQueue={derived.reviewQueue}
+              onSubmit={submitQuiz}
+              onGenerate={createPracticeSet}
+            />
+            <ProgressTransfer onExport={exportProgress} onImport={importProgress} />
           </div>
         </div>
       </main>
+      {!state.onboarding.completed && (
+        <OnboardingGuide
+          step={state.onboarding.currentStep}
+          onNext={nextOnboardingStep}
+          onDismiss={closeOnboarding}
+        />
+      )}
     </div>
   );
 };

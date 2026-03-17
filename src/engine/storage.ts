@@ -3,6 +3,19 @@ import type { StoredState } from "../types";
 
 const STORAGE_KEY = "llm-quest-state";
 
+export const sanitizeState = (input: unknown): StoredState => ({
+  ...createInitialState(),
+  ...((input as Partial<StoredState>) ?? {}),
+  srs: { ...createInitialState().srs, ...((input as Partial<StoredState>)?.srs ?? {}) },
+  generatedQuestions: Array.isArray((input as Partial<StoredState>)?.generatedQuestions)
+    ? (input as Partial<StoredState>).generatedQuestions ?? []
+    : [],
+  onboarding: {
+    ...createInitialState().onboarding,
+    ...((input as Partial<StoredState>)?.onboarding ?? {}),
+  },
+});
+
 export const loadState = (): StoredState => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -10,10 +23,7 @@ export const loadState = (): StoredState => {
       return createInitialState();
     }
 
-    return {
-      ...createInitialState(),
-      ...(JSON.parse(raw) as StoredState),
-    };
+    return sanitizeState(JSON.parse(raw));
   } catch {
     return createInitialState();
   }
@@ -22,3 +32,7 @@ export const loadState = (): StoredState => {
 export const saveState = (state: StoredState): void => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 };
+
+export const exportState = (state: StoredState): string => JSON.stringify(state, null, 2);
+
+export const importState = (raw: string): StoredState => sanitizeState(JSON.parse(raw));

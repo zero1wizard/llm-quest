@@ -1,27 +1,39 @@
 import { questions } from "../data/questions";
 import { quests } from "../data/quests";
 import { worlds } from "../data/worlds";
+import { generatePracticeQuestions } from "./questionGenerator";
+import { getReviewPriority, isQuestionDue, updateSrsEntry } from "./srs";
 import type {
   ActivityEntry,
+  OnboardingState,
   Quest,
   QuestStatus,
   QuizAttempt,
+  QuizQuestion,
   StoredState,
   WorldId,
 } from "../types";
 
 export const LEVEL_XP_STEP = 180;
 
+const createInitialOnboardingState = (): OnboardingState => ({
+  completed: false,
+  currentStep: 0,
+});
+
 export const createInitialState = (): StoredState => ({
   startedQuestIds: [],
   completedQuestIds: [],
   completedBossIds: [],
   quizAttempts: [],
+  srs: {},
+  generatedQuestions: [],
   xp: 0,
   streak: 0,
   lastActiveDate: null,
   dailyChallengeDate: null,
   dailyChallengeQuestId: null,
+  onboarding: createInitialOnboardingState(),
   activity: [],
 });
 
@@ -49,11 +61,7 @@ export const getQuestStatus = (state: StoredState, quest: Quest): QuestStatus =>
     return "locked";
   }
 
-  const prerequisitesMet = quest.prerequisites.every((item) =>
-    isQuestCompleted(state, item),
-  );
-
-  if (!prerequisitesMet) {
+  if (!quest.prerequisites.every((item) => isQuestCompleted(state, item))) {
     return "locked";
   }
 
@@ -94,11 +102,7 @@ const withActivity = (
 
 export const startQuest = (state: StoredState, questId: string): StoredState => {
   const quest = getQuestById(questId);
-  if (!quest) {
-    return state;
-  }
-
-  if (getQuestStatus(state, quest) !== "available") {
+  if (!quest || getQuestStatus(state, quest) !== "available") {
     return state;
   }
 
@@ -111,6 +115,26 @@ export const startQuest = (state: StoredState, questId: string): StoredState => 
     `开始任务：${quest.title}`,
     0,
   );
+};
+
+export const computeNextStreak = (
+  lastActiveDate: string | null,
+  today: string,
+  currentStreak: number,
+): number => {
+  if (!lastActiveDate) {
+    return 1;
+  }
+
+  if (lastActiveDate === today) {
+    return currentStreak || 1;
+  }
+
+  const yesterday = new Date(`${today}T00:00:00.000Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const previous = yesterday.toISOString().slice(0, 10);
+
+  return lastActiveDate === previous ? currentStreak + 1 : 1;
 };
 
 export const markQuestCompleted = (
@@ -141,8 +165,18 @@ export const markQuestCompleted = (
     lastActiveDate: today,
   };
 
-  return withActivity(baseState, quest.id.startsWith("boss-") ? "boss-clear" : "quest-complete", `完成任务：${quest.title}`, quest.rewardXp);
+  return withActivity(
+    baseState,
+    quest.id.startsWith("boss-") ? "boss-clear" : "quest-complete",
+    `完成任务：${quest.title}`,
+    quest.rewardXp,
+  );
 };
+
+export const getQuestionCatalog = (state: StoredState): QuizQuestion[] => [
+  ...questions.map((question) => ({ ...question, source: "core" as const })),
+  ...state.generatedQuestions,
+];
 
 export const scoreQuizAttempt = (
   state: StoredState,
@@ -152,11 +186,20 @@ export const scoreQuizAttempt = (
   const correctCount = attempts.filter((item) => item.correct).length;
   const xp = correctCount * 12;
   const streak = computeNextStreak(state.lastActiveDate, today, state.streak);
+  const nextSrs = { ...state.srs };
+
+  attempts.forEach((attempt) => {
+    nextSrs[attempt.questionId] = updateSrsEntry(nextSrs[attempt.questionId], attempt, today);
+  });
 
   return withActivity(
     {
       ...state,
-      quizAttempts: [...attempts, ...state.quizAttempts].slice(0, 200),
+      quizAttempts: [
+        ...attempts.map((attempt) => ({ ...attempt, reviewedAt: today })),
+        ...state.quizAttempts,
+      ].slice(0, 200),
+      srs: nextSrs,
       xp: state.xp + xp,
       streak,
       lastActiveDate: today,
@@ -172,10 +215,7 @@ export const getCompletionRate = (state: StoredState): number =>
 
 export const getWorldMastery = (state: StoredState, worldId: WorldId): number => {
   const worldQuests = quests.filter((quest) => quest.worldId === worldId);
-  const completed = worldQuests.filter((quest) =>
-    state.completedQuestIds.includes(quest.id),
-  ).length;
-
+  const completed = worldQuests.filter((quest) => state.completedQuestIds.includes(quest.id)).length;
   return Math.round((completed / worldQuests.length) * 100);
 };
 
@@ -191,7 +231,7 @@ export const getDailyChallenge = (state: StoredState, today: string): Quest | un
 
   const seed = today
     .split("-")
-    .map((item) => Number(item))
+    .map(Number)
     .reduce((sum, item) => sum + item, 0);
   return pool[seed % pool.length];
 };
@@ -211,13 +251,14 @@ export const syncDailyChallenge = (state: StoredState, today: string): StoredSta
 
 export const getWeakAreaHints = (state: StoredState): string[] => {
   const missMap = new Map<WorldId, number>();
+  const catalog = getQuestionCatalog(state);
 
   state.quizAttempts.forEach((attempt) => {
     if (attempt.correct) {
       return;
     }
 
-    const question = questions.find((item) => item.id === attempt.questionId);
+    const question = catalog.find((item) => item.id === attempt.questionId);
     if (!question) {
       return;
     }
@@ -237,24 +278,41 @@ export const getWeakAreaHints = (state: StoredState): string[] => {
     });
 };
 
-export const computeNextStreak = (
-  lastActiveDate: string | null,
+export const getDueQuestionCount = (state: StoredState, today: string): number =>
+  getQuestionCatalog(state).filter((question) => isQuestionDue(state.srs[question.id], today)).length;
+
+export const getReviewQueue = (
+  state: StoredState,
   today: string,
-  currentStreak: number,
-): number => {
-  if (!lastActiveDate) {
-    return 1;
+  limit = 6,
+): QuizQuestion[] =>
+  getQuestionCatalog(state)
+    .filter((question) => isQuestionDue(state.srs[question.id], today))
+    .sort(
+      (left, right) =>
+        getReviewPriority(right, state.srs[right.id], state.quizAttempts, today) -
+        getReviewPriority(left, state.srs[left.id], state.quizAttempts, today),
+    )
+    .slice(0, limit);
+
+export const generateWorldPractice = (state: StoredState, worldId: WorldId): StoredState => {
+  const nextGenerated = generatePracticeQuestions(worldId).filter(
+    (question) => !state.generatedQuestions.some((item) => item.id === question.id),
+  );
+
+  if (nextGenerated.length === 0) {
+    return state;
   }
 
-  if (lastActiveDate === today) {
-    return currentStreak || 1;
-  }
-
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const previous = yesterday.toISOString().slice(0, 10);
-
-  return lastActiveDate === previous ? currentStreak + 1 : 1;
+  return withActivity(
+    {
+      ...state,
+      generatedQuestions: [...state.generatedQuestions, ...nextGenerated],
+    },
+    "quiz-finish",
+    `生成练习题：${worlds.find((world) => world.id === worldId)?.title ?? worldId}`,
+    0,
+  );
 };
 
 export const getBadgeCount = (state: StoredState): number =>
@@ -262,15 +320,20 @@ export const getBadgeCount = (state: StoredState): number =>
     .filter((quest) => state.completedQuestIds.includes(quest.id))
     .reduce((sum, quest) => sum + quest.badges.length, 0);
 
-export const getRecommendedQuestIds = (state: StoredState): string[] => {
+export const getRecommendedQuestIds = (state: StoredState, today: string): string[] => {
+  const reviewQueue = getReviewQueue(state, today, 3);
+  const dueQuestIds = reviewQueue.flatMap((question) => question.relatedQuestIds);
+
+  if (dueQuestIds.length > 0) {
+    return [...new Set(dueQuestIds)].slice(0, 3);
+  }
+
   const available = getAvailableQuests(state);
   const weakWorlds = getWeakAreaHints(state)
     .map((hint) => worlds.find((world) => hint.includes(world.title))?.id)
     .filter(Boolean) as WorldId[];
 
-  const prioritized = available
-    .filter((quest) => weakWorlds.includes(quest.worldId))
-    .slice(0, 3);
+  const prioritized = available.filter((quest) => weakWorlds.includes(quest.worldId)).slice(0, 3);
 
   if (prioritized.length > 0) {
     return prioritized.map((quest) => quest.id);
@@ -278,3 +341,31 @@ export const getRecommendedQuestIds = (state: StoredState): string[] => {
 
   return available.slice(0, 3).map((quest) => quest.id);
 };
+
+export const getWorldQuestionCount = (state: StoredState, worldId: WorldId): number =>
+  getQuestionCatalog(state).filter((question) => question.worldId === worldId).length;
+
+export const advanceOnboarding = (state: StoredState): StoredState => {
+  if (state.onboarding.completed) {
+    return state;
+  }
+
+  const nextStep = state.onboarding.currentStep + 1;
+  const completed = nextStep >= 4;
+
+  return {
+    ...state,
+    onboarding: {
+      completed,
+      currentStep: completed ? 4 : nextStep,
+    },
+  };
+};
+
+export const dismissOnboarding = (state: StoredState): StoredState => ({
+  ...state,
+  onboarding: {
+    completed: true,
+    currentStep: 4,
+  },
+});

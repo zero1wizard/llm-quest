@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { questions } from "../data/questions";
 import { quests } from "../data/quests";
 import {
+  advanceOnboarding,
+  dismissOnboarding,
+  generateWorldPractice,
   getAvailableQuests,
   getBadgeCount,
   getCompletionRate,
   getDailyChallenge,
+  getDueQuestionCount,
+  getQuestionCatalog,
   getLevelFromXp,
   getRecommendedQuestIds,
+  getReviewQueue,
   getWeakAreaHints,
   getWorldMastery,
   markQuestCompleted,
@@ -15,8 +20,8 @@ import {
   startQuest,
   syncDailyChallenge,
 } from "../engine/progression";
-import { loadState, saveState } from "../engine/storage";
-import type { QuizAttempt } from "../types";
+import { exportState, importState, loadState, saveState } from "../engine/storage";
+import type { QuizAttempt, WorldId } from "../types";
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
@@ -34,12 +39,15 @@ export const useGameState = () => {
       completionRate: getCompletionRate(state),
       badgeCount: getBadgeCount(state),
       dailyChallenge: getDailyChallenge(state, today),
-      recommendedQuestIds: getRecommendedQuestIds(state),
+      recommendedQuestIds: getRecommendedQuestIds(state, today),
       weakAreaHints: getWeakAreaHints(state),
       availableCount: getAvailableQuests(state).length,
       introMastery: getWorldMastery(state, "intro"),
       appsMastery: getWorldMastery(state, "apps"),
       deepMastery: getWorldMastery(state, "deep"),
+      questionCatalog: getQuestionCatalog(state),
+      reviewQueue: getReviewQueue(state, today),
+      dueQuestionCount: getDueQuestionCount(state, today),
     };
   }, [state]);
 
@@ -48,16 +56,27 @@ export const useGameState = () => {
     setState((current) => markQuestCompleted(current, questId, getToday()));
   const submitQuiz = (attempts: QuizAttempt[]) =>
     setState((current) => scoreQuizAttempt(current, attempts, getToday()));
+  const createPracticeSet = (worldId: WorldId) =>
+    setState((current) => generateWorldPractice(current, worldId));
+  const nextOnboardingStep = () => setState((current) => advanceOnboarding(current));
+  const closeOnboarding = () => setState((current) => dismissOnboarding(current));
+  const importProgress = (raw: string) =>
+    setState(syncDailyChallenge(importState(raw), getToday()));
   const resetProgress = () => setState(syncDailyChallenge(loadState(), getToday()));
 
   return {
     state,
     quests,
-    questions,
+    questions: derived.questionCatalog,
     derived,
     beginQuest,
     finishQuest,
     submitQuiz,
+    createPracticeSet,
+    nextOnboardingStep,
+    closeOnboarding,
+    exportProgress: () => exportState(state),
+    importProgress,
     resetProgress,
   };
 };

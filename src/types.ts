@@ -43,6 +43,8 @@ export interface QuizQuestion {
   answerIndex: number;
   explanation: string;
   relatedQuestIds: string[];
+  generatedFromQuestId?: string;
+  source?: "core" | "generated";
 }
 
 export interface ActivityEntry {
@@ -57,6 +59,21 @@ export interface QuizAttempt {
   questionId: string;
   selectedIndex: number;
   correct: boolean;
+  reviewedAt?: string;
+  mode?: "quick" | "review" | "generated";
+}
+
+export interface SrsEntry {
+  ease: number;
+  interval: number;
+  dueDate: string;
+  reviewCount: number;
+  lastReviewedAt: string | null;
+}
+
+export interface OnboardingState {
+  completed: boolean;
+  currentStep: number;
 }
 
 export interface StoredState {
@@ -64,10 +81,13 @@ export interface StoredState {
   completedQuestIds: string[];
   completedBossIds: string[];
   quizAttempts: QuizAttempt[];
+  srs: Record<string, SrsEntry>;
+  generatedQuestions: QuizQuestion[];
   xp: number;
   streak: number;
   lastActiveDate: string | null;
   dailyChallengeDate: string | null;
   dailyChallengeQuestId: string | null;
+  onboarding: OnboardingState;
   activity: ActivityEntry[];
 }
