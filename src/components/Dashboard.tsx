@@ -7,6 +7,7 @@ interface DashboardProps {
   weakAreaHints: string[];
   recommendedTitles: string[];
   activity: ActivityEntry[];
+  dueQuestionCount: number;
 }
 
 export const Dashboard = ({
@@ -15,6 +16,7 @@ export const Dashboard = ({
   weakAreaHints,
   recommendedTitles,
   activity,
+  dueQuestionCount,
 }: DashboardProps) => (
   <section className="panel">
     <div className="section-heading">
@@ -48,6 +50,8 @@ export const Dashboard = ({
             <li key={title}>{title}</li>
           ))}
         </ul>
+        <h3>SRS 状态</h3>
+        <p className="muted">当前有 {dueQuestionCount} 题进入复习队列，推荐先清空到期题再推主线。</p>
       </div>
       <div className="subpanel">
         <h3>最近活动</h3>

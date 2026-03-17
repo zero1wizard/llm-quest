@@ -191,6 +191,13 @@ a {
   margin-bottom: 1rem;
 }
 
+.section-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
 .world-grid,
 .dashboard-grid,
 .boss-grid {
@@ -253,6 +260,15 @@ a {
   gap: 0.75rem;
 }
 
+.cta-row-inline {
+  grid-auto-flow: column;
+  justify-content: start;
+}
+
+.world-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .quest-node {
   text-align: left;
   background: rgba(15, 23, 42, 0.72);
@@ -287,6 +303,10 @@ a {
 
 .quest-node.completed {
   background: rgba(56, 189, 248, 0.16);
+}
+
+.quest-node.has-locked-deps {
+  border-color: rgba(251, 113, 133, 0.28);
 }
 
 .lead {
@@ -393,12 +413,185 @@ a {
   color: #fda4af;
 }
 
+.compact-toggle {
+  white-space: nowrap;
+}
+
+.quest-graph {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.quest-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.path-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 9 10;
+  animation: path-flow 14s linear infinite;
+}
+
+.path-line.unlocked {
+  stroke: rgba(103, 232, 249, 0.82);
+}
+
+.path-line.locked {
+  stroke: rgba(148, 163, 184, 0.28);
+}
+
+.quest-graph .quest-node-list {
+  position: relative;
+  gap: 1rem;
+}
+
+.quest-graph .quest-node {
+  position: relative;
+  width: calc(100% - 4.5rem);
+  margin-left: auto;
+  animation: node-enter 420ms ease both;
+  animation-delay: calc(var(--node-index, 0) * 80ms);
+}
+
+.quest-graph .quest-node::before {
+  content: "";
+  position: absolute;
+  left: -2.55rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 3px solid rgba(148, 163, 184, 0.38);
+  background: rgba(8, 16, 32, 0.95);
+  transform: translateY(-50%);
+}
+
+.quest-node.available::before,
+.quest-node.in-progress::before,
+.quest-node.completed::before,
+.quest-node.selected::before {
+  border-color: rgba(103, 232, 249, 0.9);
+  box-shadow: 0 0 0 8px rgba(34, 211, 238, 0.08);
+}
+
+.compact-world-grid {
+  grid-template-columns: 1fr;
+}
+
+.compact-world-card .quest-node-list,
+.quest-graph-compact .quest-node-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.quest-graph-compact .quest-node {
+  width: 100%;
+  margin-left: 0;
+}
+
+.quest-graph-compact .quest-node::before {
+  display: none;
+}
+
+.mode-switcher,
+.generate-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.generate-toolbar {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1rem 0 1.2rem;
+}
+
+.quiz-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+}
+
+.generated-pill {
+  background: rgba(249, 168, 212, 0.16);
+  color: #fbcfe8;
+}
+
+.onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 7, 18, 0.7);
+  backdrop-filter: blur(12px);
+  z-index: 20;
+  padding: 1rem;
+}
+
+.onboarding-card {
+  width: min(32rem, 100%);
+  padding: 1.6rem;
+  border-radius: 28px;
+  background: rgba(8, 16, 32, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 24px 80px rgba(8, 15, 31, 0.35);
+}
+
+.onboarding-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.onboarding-progress span {
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.onboarding-progress span.active {
+  background: linear-gradient(90deg, #22d3ee, #34d399);
+}
+
+@keyframes path-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: -190;
+  }
+}
+
+@keyframes node-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 1080px) {
   .hero-panel,
   .two-col,
   .dashboard-grid,
   .info-grid,
   .split-list {
+    grid-template-columns: 1fr;
+  }
+
+  .world-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -414,5 +607,30 @@ a {
 
   .section-heading {
     flex-direction: column;
+  }
+
+  .section-actions {
+    align-items: stretch;
+  }
+
+  .cta-row-inline,
+  .mode-switcher,
+  .generate-actions {
+    grid-auto-flow: row;
+    display: grid;
+  }
+
+  .quest-graph .quest-node {
+    width: calc(100% - 2rem);
+  }
+
+  .quest-graph .quest-node::before,
+  .quest-paths {
+    display: none;
+  }
+
+  .compact-world-card .quest-node-list,
+  .quest-graph-compact .quest-node-list {
+    grid-template-columns: 1fr;
   }
 }
