@@ -43,6 +43,7 @@ export const generatePracticeQuestions = (worldId: WorldId, count = 5): QuizQues
       relatedQuestIds: [quest.id],
       generatedFromQuestId: quest.id,
       source: "generated",
+      generationSource: "offline",
     };
   });
 };

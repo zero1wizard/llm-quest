@@ -1,17 +1,14 @@
 # LLM Quest
 
-LLM Quest 是一个基于 Vite + React + TypeScript 构建的可玩式学习产品，把大模型学习路线拆成三大世界、任务节点、每日挑战、测验与 Boss 战，帮助学习者以游戏化方式推进 LLM 能力成长。当前版本为 `v0.2`。
+LLM Quest 是一个基于 Vite + React + TypeScript 构建的游戏化学习产品，把大模型学习路线拆成三大世界、任务节点、测验、Boss 战和每周目标板。当前版本为 `v0.3`。
 
-## 产品亮点
+## v0.3 亮点
 
-- 三大世界：入门篇、应用篇、深入篇，对应从 API 与 Prompt 到 RAG / Agent，再到微调与推理优化。
-- 路径地图：世界内节点之间带有动态主线路径，锁定节点和依赖链路会明确区分，并提供移动端紧凑模式。
-- 任务系统：每个任务包含目标、时长、难度、前置条件、资源、完成标准、XP 与徽章。
-- 成长机制：等级、XP、连续学习 streak、世界解锁、Boss 挑战。
-- 互动玩法：每日挑战、SRS Review Queue、30+ 题题库、离线生成练习、即时反馈、综合 Boss。
-- 数据看板：完成率、章节掌握度、活动流、薄弱项提示和带 SRS 优先级的推荐任务。
-- 产品配套：首次引导、进度导入导出 JSON、localStorage 持久化。
-- 工程质量：模块化领域层、Vitest 进度规则测试、生成题与 SRS 调度测试。
+- 可插拔题目生成层：支持 `Offline` 与 `LLM` 两种模式，LLM 路径走 OpenAI-compatible API，失败时自动 fallback 到离线模板题。
+- 学习画像：根据答题历史建立世界/主题强弱项，显示趋势指标，并驱动下一任务与下一组测验推荐。
+- 每周挑战板：本地优先追踪周 XP、完成任务数、最佳测验成绩，并在达成后发放奖励 XP。
+- 复习与推荐联动：SRS Review Queue、弱项识别、专项加练和任务推荐组合工作。
+- 本地优先：localStorage 持久化、进度导入/导出、单用户每周挑战无需后端。
 
 ## 快速开始
 
@@ -29,13 +26,31 @@ npm run build
 npm run check
 ```
 
+## LLM 生成配置
+
+默认模式可直接使用离线题库。若要启用 UI 中的 `LLM` 生成模式，请在本地环境中配置：
+
+```bash
+VITE_LLM_QUEST_OPENAI_API_KEY=your_key
+VITE_LLM_QUEST_OPENAI_BASE_URL=https://api.openai.com/v1
+VITE_LLM_QUEST_OPENAI_MODEL=gpt-4o-mini
+```
+
+说明：
+
+- `VITE_LLM_QUEST_OPENAI_API_KEY` 必填，否则 `LLM` 模式会自动回退到离线生成。
+- `VITE_LLM_QUEST_OPENAI_BASE_URL` 可替换为任意 OpenAI-compatible 网关。
+- `VITE_LLM_QUEST_OPENAI_MODEL` 可替换为该网关支持的模型名。
+
+`.gitignore` 已忽略常见 `.env` 文件，避免将密钥提交到仓库。
+
 ## Gameplay Loop
 
-1. 查看每日挑战或学习地图，选择当前可用任务。
-2. 开始任务并按完成标准学习对应资料。
-3. 标记完成，获取 XP、徽章和连击。
-4. 先清理 Review Queue，再刷 6 题快测或生成额外练习，定位薄弱章节。
-5. 满足前置条件后挑战每个世界的 Boss。
+1. 查看每日挑战和每周目标板，确认本轮推进目标。
+2. 在世界地图中选择可用任务并完成学习目标。
+3. 标记完成后获得 XP、徽章和 streak，并更新周进度。
+4. 先按推荐清理 Review Queue，再做快刷或弱项专项练习。
+5. 根据学习画像继续推进推荐任务，满足条件后挑战 Boss。
 
 ## 键盘快捷键
 
@@ -44,8 +59,9 @@ npm run check
 - `3`：跳转深入篇首个任务
 - `Enter`：对当前任务执行开始 / 完成
 
-## 内容来源
+## 文档
 
-学习路线主题映射自 GitHub issue: `ninehills/blog#97`，并被重新组织为产品化任务结构，详见 [docs/CONTENT_MAPPING.md](/Users/helios/.openclaw/workspace/llm-quest/docs/CONTENT_MAPPING.md)。
-
-更多 v0.2 设计说明见 [docs/V0_2_NOTES.md](/Users/helios/.openclaw/workspace/llm-quest/docs/V0_2_NOTES.md)。
+- [docs/ROADMAP.md](/Users/helios/.openclaw/workspace/llm-quest/docs/ROADMAP.md)
+- [docs/V0_2_NOTES.md](/Users/helios/.openclaw/workspace/llm-quest/docs/V0_2_NOTES.md)
+- [docs/V0_3_NOTES.md](/Users/helios/.openclaw/workspace/llm-quest/docs/V0_3_NOTES.md)
+- [docs/CONTENT_MAPPING.md](/Users/helios/.openclaw/workspace/llm-quest/docs/CONTENT_MAPPING.md)

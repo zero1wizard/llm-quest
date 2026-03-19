@@ -7,6 +7,12 @@ export const sanitizeState = (input: unknown): StoredState => ({
   ...createInitialState(),
   ...((input as Partial<StoredState>) ?? {}),
   srs: { ...createInitialState().srs, ...((input as Partial<StoredState>)?.srs ?? {}) },
+  quizSessions: Array.isArray((input as Partial<StoredState>)?.quizSessions)
+    ? (input as Partial<StoredState>).quizSessions ?? []
+    : [],
+  questHistory: Array.isArray((input as Partial<StoredState>)?.questHistory)
+    ? (input as Partial<StoredState>).questHistory ?? []
+    : [],
   generatedQuestions: Array.isArray((input as Partial<StoredState>)?.generatedQuestions)
     ? (input as Partial<StoredState>).generatedQuestions ?? []
     : [],
@@ -14,6 +20,7 @@ export const sanitizeState = (input: unknown): StoredState => ({
     ...createInitialState().onboarding,
     ...((input as Partial<StoredState>)?.onboarding ?? {}),
   },
+  weeklyChallenge: (input as Partial<StoredState>)?.weeklyChallenge ?? null,
 });
 
 export const loadState = (): StoredState => {

@@ -338,7 +338,7 @@ a {
 }
 
 .dashboard-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .mastery-row {
@@ -378,6 +378,49 @@ a {
 .activity-list li {
   padding: 0.8rem;
   background: rgba(15, 23, 42, 0.56);
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.metric-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.metric-list li {
+  padding: 0.8rem;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.56);
+}
+
+.metric-list span,
+.goal-copy small {
+  display: block;
+}
+
+.metric-list strong {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 1.3rem;
+}
+
+.goal-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) 1fr auto;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.weekly-board {
+  display: grid;
+  gap: 1rem;
 }
 
 .activity-list small {
@@ -586,6 +629,7 @@ a {
   .hero-panel,
   .two-col,
   .dashboard-grid,
+  .profile-grid,
   .info-grid,
   .split-list {
     grid-template-columns: 1fr;

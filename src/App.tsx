@@ -7,7 +7,9 @@ import { DailyChallenge } from "./components/DailyChallenge";
 import { QuizPanel } from "./components/QuizPanel";
 import { BossPanel } from "./components/BossPanel";
 import { OnboardingGuide } from "./components/OnboardingGuide";
+import { ProfilePanel } from "./components/ProfilePanel";
 import { ProgressTransfer } from "./components/ProgressTransfer";
+import { WeeklyChallengeBoard } from "./components/WeeklyChallengeBoard";
 import { getQuestById, getQuestStatus } from "./engine/progression";
 import { useGameState } from "./hooks/useGameState";
 
@@ -17,10 +19,12 @@ export const App = () => {
     quests,
     questions,
     derived,
+    generationStatus,
     beginQuest,
     finishQuest,
     submitQuiz,
     createPracticeSet,
+    setQuestionGenerationMode,
     nextOnboardingStep,
     closeOnboarding,
     exportProgress,
@@ -83,6 +87,10 @@ export const App = () => {
         <div className="two-col">
           <div className="stack">
             <DailyChallenge quest={derived.dailyChallenge} onJump={setSelectedQuestId} />
+            <WeeklyChallengeBoard
+              challenge={derived.weeklyChallenge.challenge}
+              progress={derived.weeklyChallenge.progress}
+            />
             <WorldMap
               quests={quests}
               state={state}
@@ -109,14 +117,19 @@ export const App = () => {
               }}
               weakAreaHints={derived.weakAreaHints}
               recommendedTitles={recommendedTitles}
+              nextQuizRecommendation={derived.nextQuizRecommendation}
               activity={state.activity}
               dueQuestionCount={derived.dueQuestionCount}
             />
+            <ProfilePanel profile={derived.learnerProfile} />
             <QuizPanel
               questions={questions}
               reviewQueue={derived.reviewQueue}
+              questionGenerationMode={state.questionGenerationMode}
+              generationStatus={generationStatus}
               onSubmit={submitQuiz}
               onGenerate={createPracticeSet}
+              onGenerationModeChange={setQuestionGenerationMode}
             />
             <ProgressTransfer onExport={exportProgress} onImport={importProgress} />
           </div>
