@@ -4,6 +4,12 @@ export type Difficulty = "新手" | "进阶" | "挑战";
 
 export type QuestStatus = "locked" | "available" | "in-progress" | "completed";
 
+export type QuestionGenerationMode = "offline" | "llm";
+
+export type QuestionGenerationProviderId = "offline" | "openai-compatible";
+
+export type TrendDirection = "up" | "down" | "stable";
+
 export interface ResourceLink {
   label: string;
   url: string;
@@ -45,11 +51,12 @@ export interface QuizQuestion {
   relatedQuestIds: string[];
   generatedFromQuestId?: string;
   source?: "core" | "generated";
+  generationSource?: QuestionGenerationProviderId;
 }
 
 export interface ActivityEntry {
   id: string;
-  type: "quest-start" | "quest-complete" | "quiz-finish" | "boss-clear";
+  type: "quest-start" | "quest-complete" | "quiz-finish" | "boss-clear" | "weekly-reward";
   title: string;
   timestamp: string;
   deltaXp: number;
@@ -76,18 +83,80 @@ export interface OnboardingState {
   currentStep: number;
 }
 
+export interface QuestHistoryEntry {
+  questId: string;
+  completedAt: string;
+  xpEarned: number;
+}
+
+export interface QuizSession {
+  id: string;
+  completedAt: string;
+  correctCount: number;
+  totalQuestions: number;
+  mode: "quick" | "review" | "generated";
+  worldId?: WorldId;
+}
+
+export interface WeeklyChallenge {
+  weekKey: string;
+  xpTarget: number;
+  questTarget: number;
+  quizScoreTarget: number;
+  rewardXp: number;
+  rewardClaimed: boolean;
+  rewardClaimedAt: string | null;
+}
+
+export interface ProfileMetric {
+  id: string;
+  label: string;
+  attempts: number;
+  accuracy: number;
+  score: number;
+  trend: TrendDirection;
+}
+
+export interface LearnerProfile {
+  strengths: ProfileMetric[];
+  weaknesses: ProfileMetric[];
+  worldMetrics: ProfileMetric[];
+  topicMetrics: ProfileMetric[];
+}
+
+export interface QuizRecommendation {
+  mode: "quick" | "review" | "generated";
+  worldId?: WorldId;
+  label: string;
+  reason: string;
+}
+
+export interface WeeklyChallengeProgress {
+  xp: number;
+  quests: number;
+  bestQuizScore: number;
+  xpPct: number;
+  questPct: number;
+  quizPct: number;
+  complete: boolean;
+}
+
 export interface StoredState {
   startedQuestIds: string[];
   completedQuestIds: string[];
   completedBossIds: string[];
   quizAttempts: QuizAttempt[];
+  quizSessions: QuizSession[];
+  questHistory: QuestHistoryEntry[];
   srs: Record<string, SrsEntry>;
   generatedQuestions: QuizQuestion[];
+  questionGenerationMode: QuestionGenerationMode;
   xp: number;
   streak: number;
   lastActiveDate: string | null;
   dailyChallengeDate: string | null;
   dailyChallengeQuestId: string | null;
+  weeklyChallenge: WeeklyChallenge | null;
   onboarding: OnboardingState;
   activity: ActivityEntry[];
 }

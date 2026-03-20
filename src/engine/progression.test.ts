@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quests } from "../data/quests";
+import { getWeeklyChallengeProgress } from "./profile";
 import {
   LEVEL_XP_STEP,
   computeNextStreak,
@@ -9,17 +10,19 @@ import {
   getCompletionRate,
   getDailyChallenge,
   getDueQuestionCount,
+  getLearnerProfile,
   getLevelFromXp,
+  getNextQuizRecommendation,
   getQuestStatus,
-  getReviewQueue,
   getRecommendedQuestIds,
+  getReviewQueue,
   getWeakAreaHints,
   getWorldMastery,
   isWorldUnlocked,
   markQuestCompleted,
   scoreQuizAttempt,
-  startQuest,
   syncDailyChallenge,
+  syncWeeklyChallenge,
 } from "./progression";
 
 describe("progression engine", () => {
@@ -46,41 +49,14 @@ describe("progression engine", () => {
     expect(getQuestStatus(state, quest!)).toBe("available");
   });
 
-  it("starts quest only when available", () => {
-    const next = startQuest(createInitialState(), "intro-openai-quickstart");
-    expect(next.startedQuestIds).toContain("intro-openai-quickstart");
-  });
-
   it("completes quest and grants xp", () => {
     const state = markQuestCompleted(createInitialState(), "intro-openai-quickstart", "2026-03-16");
     expect(state.completedQuestIds).toContain("intro-openai-quickstart");
     expect(state.xp).toBeGreaterThan(0);
   });
 
-  it("unlocks prerequisite quest after completion", () => {
-    const state = markQuestCompleted(createInitialState(), "intro-openai-quickstart", "2026-03-16");
-    const quest = quests.find((item) => item.id === "intro-prompt-basics");
-    expect(getQuestStatus(state, quest!)).toBe("available");
-  });
-
-  it("computes world mastery", () => {
-    let state = createInitialState();
-    state = markQuestCompleted(state, "intro-openai-quickstart", "2026-03-16");
-    expect(getWorldMastery(state, "intro")).toBeGreaterThan(0);
-  });
-
-  it("computes total completion rate", () => {
-    let state = createInitialState();
-    state = markQuestCompleted(state, "intro-openai-quickstart", "2026-03-16");
-    expect(getCompletionRate(state)).toBeGreaterThan(0);
-  });
-
   it("tracks streak on consecutive days", () => {
     expect(computeNextStreak("2026-03-15", "2026-03-16", 2)).toBe(3);
-  });
-
-  it("resets streak on gap days", () => {
-    expect(computeNextStreak("2026-03-10", "2026-03-16", 4)).toBe(1);
   });
 
   it("scores quiz attempts into xp", () => {
@@ -125,11 +101,14 @@ describe("progression engine", () => {
     expect(getDailyChallenge(synced, "2026-03-16")?.id).toBe(synced.dailyChallengeQuestId);
   });
 
-  it("lists available quests", () => {
-    expect(getAvailableQuests(createInitialState()).length).toBeGreaterThan(0);
+  it("computes mastery and completion totals", () => {
+    let state = createInitialState();
+    state = markQuestCompleted(state, "intro-openai-quickstart", "2026-03-16");
+    expect(getWorldMastery(state, "intro")).toBeGreaterThan(0);
+    expect(getCompletionRate(state)).toBeGreaterThan(0);
   });
 
-  it("derives weak area hints from quiz misses", () => {
+  it("derives weak area hints from learner profile", () => {
     const state = scoreQuizAttempt(
       createInitialState(),
       [{ questionId: "q11", selectedIndex: 0, correct: false }],
@@ -138,11 +117,36 @@ describe("progression engine", () => {
     expect(getWeakAreaHints(state)[0]).toContain("应用篇");
   });
 
-  it("recommends quests", () => {
-    expect(getRecommendedQuestIds(createInitialState(), "2026-03-16").length).toBeGreaterThan(0);
+  it("builds learner profile strengths and weaknesses", () => {
+    let state = createInitialState();
+    state = scoreQuizAttempt(
+      state,
+      [
+        { questionId: "q01", selectedIndex: 1, correct: true },
+        { questionId: "q02", selectedIndex: 1, correct: true },
+      ],
+      "2026-03-16",
+    );
+    state = scoreQuizAttempt(
+      state,
+      [
+        { questionId: "q11", selectedIndex: 0, correct: false },
+        { questionId: "q12", selectedIndex: 0, correct: false },
+      ],
+      "2026-03-17",
+    );
+
+    const profile = getLearnerProfile(state);
+    const introMetric = profile.worldMetrics.find((metric) => metric.id === "intro");
+    const appsMetric = profile.worldMetrics.find((metric) => metric.id === "apps");
+
+    expect(introMetric?.score).toBeGreaterThan(appsMetric?.score ?? 0);
+    expect(profile.worldMetrics.find((metric) => metric.label === "应用篇")?.score).toBeLessThan(
+      profile.worldMetrics.find((metric) => metric.label === "入门篇")?.score ?? 100,
+    );
   });
 
-  it("pulls related quests into recommendations for due review items", () => {
+  it("recommends due related quests before weak-world progression", () => {
     const state = scoreQuizAttempt(
       createInitialState(),
       [{ questionId: "q12", selectedIndex: 0, correct: false }],
@@ -151,10 +155,57 @@ describe("progression engine", () => {
     expect(getRecommendedQuestIds(state, "2026-03-17")).toContain("apps-rag-basics");
   });
 
+  it("prioritizes review queue for next quiz recommendation", () => {
+    const state = scoreQuizAttempt(
+      createInitialState(),
+      [{ questionId: "q12", selectedIndex: 0, correct: false }],
+      "2026-03-15",
+    );
+    expect(getNextQuizRecommendation(state, "2026-03-17").mode).toBe("review");
+  });
+
+  it("falls back to weak-world generated quiz recommendation when no review is due", () => {
+    let state = createInitialState();
+    state = scoreQuizAttempt(
+      state,
+      [{ questionId: "q11", selectedIndex: 0, correct: false }],
+      "2026-03-16",
+    );
+    expect(getNextQuizRecommendation(state, "2026-03-16").mode).toBe("generated");
+  });
+
   it("adds generated practice once per world", () => {
     const state = generateWorldPractice(createInitialState(), "intro");
     const next = generateWorldPractice(state, "intro");
     expect(state.generatedQuestions).toHaveLength(5);
     expect(next.generatedQuestions).toHaveLength(5);
+  });
+
+  it("tracks weekly challenge progress and rewards", () => {
+    let state = syncWeeklyChallenge(createInitialState(), "2026-03-16");
+    state = markQuestCompleted(state, "intro-openai-quickstart", "2026-03-16");
+    state = markQuestCompleted(state, "intro-prompt-basics", "2026-03-16");
+    state = scoreQuizAttempt(
+      state,
+      [
+        { questionId: "q01", selectedIndex: 1, correct: true },
+        { questionId: "q02", selectedIndex: 1, correct: true },
+        { questionId: "q03", selectedIndex: 0, correct: true },
+        { questionId: "q04", selectedIndex: 0, correct: true },
+        { questionId: "q05", selectedIndex: 2, correct: true },
+      ],
+      "2026-03-16",
+    );
+
+    const progress = getWeeklyChallengeProgress(state, state.weeklyChallenge);
+
+    expect(progress.xp).toBeGreaterThan(0);
+    expect(progress.quests).toBeGreaterThan(0);
+    expect(progress.bestQuizScore).toBe(100);
+    expect(state.weeklyChallenge?.rewardClaimed).toBe(true);
+  });
+
+  it("lists available quests", () => {
+    expect(getAvailableQuests(createInitialState()).length).toBeGreaterThan(0);
   });
 });

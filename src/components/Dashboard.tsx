@@ -1,11 +1,12 @@
 import { worlds } from "../data/worlds";
-import type { ActivityEntry } from "../types";
+import type { ActivityEntry, QuizRecommendation } from "../types";
 
 interface DashboardProps {
   completionRate: number;
   mastery: Record<string, number>;
   weakAreaHints: string[];
   recommendedTitles: string[];
+  nextQuizRecommendation: QuizRecommendation;
   activity: ActivityEntry[];
   dueQuestionCount: number;
 }
@@ -15,6 +16,7 @@ export const Dashboard = ({
   mastery,
   weakAreaHints,
   recommendedTitles,
+  nextQuizRecommendation,
   activity,
   dueQuestionCount,
 }: DashboardProps) => (
@@ -42,14 +44,23 @@ export const Dashboard = ({
       <div className="subpanel">
         <h3>薄弱项提示</h3>
         <ul>
-          {weakAreaHints.length === 0 ? <li>当前没有明显薄弱项，继续推进主线。</li> : weakAreaHints.map((hint) => <li key={hint}>{hint}</li>)}
+          {weakAreaHints.length === 0 ? (
+            <li>当前没有明显薄弱项，继续推进主线。</li>
+          ) : (
+            weakAreaHints.map((hint) => <li key={hint}>{hint}</li>)
+          )}
         </ul>
-        <h3>推荐下一步</h3>
+        <h3>推荐下一步任务</h3>
         <ul>
           {recommendedTitles.map((title) => (
             <li key={title}>{title}</li>
           ))}
         </ul>
+      </div>
+      <div className="subpanel">
+        <h3>推荐下一组测验</h3>
+        <p>{nextQuizRecommendation.label}</p>
+        <p className="muted">{nextQuizRecommendation.reason}</p>
         <h3>SRS 状态</h3>
         <p className="muted">当前有 {dueQuestionCount} 题进入复习队列，推荐先清空到期题再推主线。</p>
       </div>

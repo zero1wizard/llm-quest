@@ -1,12 +1,20 @@
 import { useMemo, useState } from "react";
 import { worlds } from "../data/worlds";
-import type { QuizAttempt, QuizQuestion, WorldId } from "../types";
+import type { QuestionGenerationMode, QuizAttempt, QuizQuestion, WorldId } from "../types";
 
 interface QuizPanelProps {
   questions: QuizQuestion[];
   reviewQueue: QuizQuestion[];
+  questionGenerationMode: QuestionGenerationMode;
+  generationStatus: {
+    pending: boolean;
+    providerId?: string;
+    fallbackReason?: string;
+    error?: string;
+  };
   onSubmit: (attempts: QuizAttempt[]) => void;
-  onGenerate: (worldId: WorldId) => void;
+  onGenerate: (worldId: WorldId) => Promise<void> | void;
+  onGenerationModeChange: (mode: QuestionGenerationMode) => void;
 }
 
 type QuizMode = "quick" | "review" | "generated";
@@ -20,7 +28,15 @@ const getQuickSample = (questions: QuizQuestion[]) =>
     )
     .slice(0, 6);
 
-export const QuizPanel = ({ questions, reviewQueue, onSubmit, onGenerate }: QuizPanelProps) => {
+export const QuizPanel = ({
+  questions,
+  reviewQueue,
+  questionGenerationMode,
+  generationStatus,
+  onSubmit,
+  onGenerate,
+  onGenerationModeChange,
+}: QuizPanelProps) => {
   const [mode, setMode] = useState<QuizMode>("quick");
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<QuizAttempt[] | null>(null);
@@ -76,10 +92,45 @@ export const QuizPanel = ({ questions, reviewQueue, onSubmit, onGenerate }: Quiz
       </div>
 
       <div className="generate-toolbar">
-        <span className="muted">每个世界可离线生成 5 题额外练习。</span>
+        <div className="mode-switcher">
+          <button
+            type="button"
+            className={questionGenerationMode === "offline" ? "" : "secondary"}
+            onClick={() => onGenerationModeChange("offline")}
+          >
+            Offline
+          </button>
+          <button
+            type="button"
+            className={questionGenerationMode === "llm" ? "" : "secondary"}
+            onClick={() => onGenerationModeChange("llm")}
+          >
+            LLM
+          </button>
+        </div>
+        <span className="muted">
+          {questionGenerationMode === "offline"
+            ? "当前使用离线模板生成额外练习。"
+            : "当前优先尝试 OpenAI-compatible provider，失败时自动 fallback 到离线模板。"}
+        </span>
+        {(generationStatus.providerId || generationStatus.fallbackReason || generationStatus.error) && (
+          <p className={generationStatus.error ? "feedback-bad" : "muted"}>
+            {generationStatus.error
+              ? generationStatus.error
+              : `最近一次来源：${generationStatus.providerId}${
+                  generationStatus.fallbackReason ? `，fallback 原因：${generationStatus.fallbackReason}` : ""
+                }`}
+          </p>
+        )}
         <div className="generate-actions">
           {worlds.map((world) => (
-            <button key={world.id} type="button" className="secondary" onClick={() => onGenerate(world.id)}>
+            <button
+              key={world.id}
+              type="button"
+              className="secondary"
+              disabled={generationStatus.pending}
+              onClick={() => void onGenerate(world.id)}
+            >
               {world.title} +5
             </button>
           ))}
@@ -99,13 +150,17 @@ export const QuizPanel = ({ questions, reviewQueue, onSubmit, onGenerate }: Quiz
                 <h3>
                   {questionIndex + 1}. {question.prompt}
                 </h3>
-                {question.source === "generated" && <span className="pill generated-pill">Generated</span>}
+                {question.source === "generated" && (
+                  <span className="pill generated-pill">
+                    {question.generationSource === "openai-compatible" ? "LLM" : "Offline"}
+                  </span>
+                )}
               </div>
               <div className="quiz-options">
                 {question.options.map((option, optionIndex) => {
                   const checked = answers[question.id] === optionIndex;
                   return (
-                    <label key={option} className={checked ? "selected-option" : ""}>
+                    <label key={`${question.id}-${option}`} className={checked ? "selected-option" : ""}>
                       <input
                         type="radio"
                         name={question.id}
