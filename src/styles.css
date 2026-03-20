@@ -31,8 +31,25 @@ body {
 
 button,
 input,
+textarea,
+select,
 a {
   font: inherit;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.74);
+  color: #f8fafc;
+  padding: 0.85rem 1rem;
+}
+
+textarea {
+  resize: vertical;
 }
 
 button {
@@ -157,14 +174,16 @@ a {
 
 .stat-card span,
 .info-grid span,
-.mastery-row span {
+.mastery-row span,
+.content-meta-grid span {
   display: block;
   font-size: 0.84rem;
   color: var(--text-dim);
 }
 
 .stat-card strong,
-.info-grid strong {
+.info-grid strong,
+.content-meta-grid strong {
   font-size: 1.6rem;
 }
 
@@ -255,9 +274,35 @@ a {
 .quiz-options,
 .split-list,
 .cta-row,
-.badge-row {
+.badge-row,
+.content-chip-row,
+.content-library-list {
   display: grid;
   gap: 0.75rem;
+}
+
+.content-library-card {
+  border-radius: 24px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background:
+    linear-gradient(160deg, rgba(10, 20, 38, 0.94), rgba(8, 14, 30, 0.78)),
+    linear-gradient(120deg, rgba(34, 197, 94, 0.12), transparent);
+  padding: 1rem;
+  text-align: left;
+  color: inherit;
+}
+
+.content-library-card.is-selected {
+  border-color: rgba(103, 232, 249, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.28);
+}
+
+.content-library-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
 }
 
 .cta-row-inline {
@@ -318,6 +363,68 @@ a {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.content-meta-grid,
+.content-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.reading-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.75fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.study-reader {
+  border-radius: 24px;
+  padding: 1.5rem;
+  background:
+    linear-gradient(180deg, rgba(12, 23, 40, 0.92), rgba(7, 12, 24, 0.86)),
+    radial-gradient(circle at top, rgba(103, 232, 249, 0.08), transparent 32%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.study-reader p {
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+.study-sidebar {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.content-form-grid label {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--text-dim);
+}
+
+.content-form-full {
+  grid-column: 1 / -1;
+}
+
+.form-feedback {
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+}
+
+.form-error {
+  border: 1px solid rgba(251, 113, 133, 0.28);
+  background: rgba(127, 29, 29, 0.22);
+  color: #fecdd3;
+}
+
+.form-success {
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  background: rgba(20, 83, 45, 0.24);
+  color: #bbf7d0;
+}
+
 .split-list ul,
 .subpanel ul {
   padding-left: 1.1rem;
@@ -326,6 +433,10 @@ a {
 
 .badge-row {
   grid-template-columns: repeat(auto-fit, minmax(140px, max-content));
+}
+
+.content-chip-row {
+  grid-template-columns: repeat(auto-fit, minmax(100px, max-content));
 }
 
 .badge-chip {
@@ -631,7 +742,10 @@ a {
   .dashboard-grid,
   .profile-grid,
   .info-grid,
-  .split-list {
+  .split-list,
+  .content-meta-grid,
+  .content-form-grid,
+  .reading-layout {
     grid-template-columns: 1fr;
   }
 
@@ -676,5 +790,9 @@ a {
   .compact-world-card .quest-node-list,
   .quest-graph-compact .quest-node-list {
     grid-template-columns: 1fr;
+  }
+
+  .content-form-full {
+    grid-column: auto;
   }
 }

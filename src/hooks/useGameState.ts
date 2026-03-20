@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  addCuratedContent,
+  getCuratedContentCatalog,
+  parseCuratedContentDraft,
+} from "../engine/curatedContent";
 import { quests } from "../data/quests";
 import { generateQuestionsWithFallback } from "../engine/questionGeneration";
 import {
@@ -27,7 +32,7 @@ import {
   syncWeeklyChallenge,
 } from "../engine/progression";
 import { exportState, importState, loadState, saveState } from "../engine/storage";
-import type { QuestionGenerationMode, QuizAttempt, WorldId } from "../types";
+import type { CuratedContentDraft, QuestionGenerationMode, QuizAttempt, WorldId } from "../types";
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
@@ -101,6 +106,20 @@ export const useGameState = () => {
 
   const nextOnboardingStep = () => setState((current) => advanceOnboarding(current));
   const closeOnboarding = () => setState((current) => dismissOnboarding(current));
+  const curatedContents = useMemo(() => getCuratedContentCatalog(state), [state]);
+  const importCuratedContent = (draft: CuratedContentDraft) => {
+    const result = parseCuratedContentDraft(
+      draft,
+      curatedContents.map((item) => item.id),
+    );
+
+    if (!result.item) {
+      return result;
+    }
+
+    setState((current) => addCuratedContent(current, result.item!));
+    return result;
+  };
   const importProgress = (raw: string) =>
     setState(syncWeeklyChallenge(syncDailyChallenge(importState(raw), getToday()), getToday()));
   const resetProgress = () => setState(syncState());
@@ -108,6 +127,7 @@ export const useGameState = () => {
   return {
     state,
     quests,
+    curatedContents,
     questions: derived.questionCatalog,
     derived,
     generationStatus,
@@ -118,6 +138,7 @@ export const useGameState = () => {
     setQuestionGenerationMode: updateQuestionMode,
     nextOnboardingStep,
     closeOnboarding,
+    importCuratedContent,
     exportProgress: () => exportState(state),
     importProgress,
     resetProgress,

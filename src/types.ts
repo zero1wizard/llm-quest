@@ -2,6 +2,8 @@ export type WorldId = "intro" | "apps" | "deep";
 
 export type Difficulty = "新手" | "进阶" | "挑战";
 
+export type CuratedSourceType = "x-thread" | "article" | "post" | "manual";
+
 export type QuestStatus = "locked" | "available" | "in-progress" | "completed";
 
 export type QuestionGenerationMode = "offline" | "llm";
@@ -131,6 +133,35 @@ export interface QuizRecommendation {
   reason: string;
 }
 
+export interface CuratedContentItem {
+  id: string;
+  title: string;
+  sourceType: CuratedSourceType;
+  sourceUrl: string;
+  author: string;
+  summary: string;
+  detailedNotes: string;
+  topics: string[];
+  difficulty: Difficulty;
+  worldMapping: WorldId[];
+  questMapping: string[];
+  tags: string[];
+}
+
+export interface CuratedContentDraft {
+  title: string;
+  sourceType: CuratedSourceType;
+  sourceUrl: string;
+  author: string;
+  summary: string;
+  detailedNotes: string;
+  topics: string;
+  difficulty: Difficulty;
+  worldMapping: string;
+  questMapping: string;
+  tags: string;
+}
+
 export interface WeeklyChallengeProgress {
   xp: number;
   quests: number;
@@ -159,4 +190,5 @@ export interface StoredState {
   weeklyChallenge: WeeklyChallenge | null;
   onboarding: OnboardingState;
   activity: ActivityEntry[];
+  curatedContents: CuratedContentItem[];
 }

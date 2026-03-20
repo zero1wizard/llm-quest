@@ -6,6 +6,9 @@ const STORAGE_KEY = "llm-quest-state";
 export const sanitizeState = (input: unknown): StoredState => ({
   ...createInitialState(),
   ...((input as Partial<StoredState>) ?? {}),
+  curatedContents: Array.isArray((input as Partial<StoredState>)?.curatedContents)
+    ? (input as Partial<StoredState>).curatedContents ?? []
+    : [],
   srs: { ...createInitialState().srs, ...((input as Partial<StoredState>)?.srs ?? {}) },
   quizSessions: Array.isArray((input as Partial<StoredState>)?.quizSessions)
     ? (input as Partial<StoredState>).quizSessions ?? []

@@ -13,7 +13,7 @@ export const Header = ({ level, state, badgeCount, dueQuestionCount }: HeaderPro
       <p className="eyebrow">LLM Quest</p>
       <h1>大模型学习打怪升级</h1>
       <p className="hero-copy">
-        把学习路线拆成可推进的世界地图、任务节点和综合 Boss。v0.3 加入 LLM 题目生成、学习画像与每周挑战板。
+        把学习路线拆成可推进的世界地图、任务节点、精选学习内容和综合 Boss。当前版本加入外部帖子/文章整理导入、学习画像与每周挑战板。
       </p>
     </div>
     <div className="hero-stats">
