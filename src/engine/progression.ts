@@ -43,6 +43,7 @@ export const createInitialState = (): StoredState => ({
   weeklyChallenge: null,
   onboarding: createInitialOnboardingState(),
   activity: [],
+  curatedContents: [],
 });
 
 export const getLevelFromXp = (xp: number): number =>

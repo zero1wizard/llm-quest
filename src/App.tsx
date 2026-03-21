@@ -10,6 +10,9 @@ import { OnboardingGuide } from "./components/OnboardingGuide";
 import { ProfilePanel } from "./components/ProfilePanel";
 import { ProgressTransfer } from "./components/ProgressTransfer";
 import { WeeklyChallengeBoard } from "./components/WeeklyChallengeBoard";
+import { CuratedContentLibrary } from "./components/CuratedContentLibrary";
+import { CuratedContentDetail } from "./components/CuratedContentDetail";
+import { CuratedContentImportPanel } from "./components/CuratedContentImportPanel";
 import { getQuestById, getQuestStatus } from "./engine/progression";
 import { useGameState } from "./hooks/useGameState";
 
@@ -17,6 +20,7 @@ export const App = () => {
   const {
     state,
     quests,
+    curatedContents,
     questions,
     derived,
     generationStatus,
@@ -27,10 +31,23 @@ export const App = () => {
     setQuestionGenerationMode,
     nextOnboardingStep,
     closeOnboarding,
+    importCuratedContent,
     exportProgress,
     importProgress,
   } = useGameState();
   const [selectedQuestId, setSelectedQuestId] = useState(quests[0]?.id ?? "");
+  const [selectedContentId, setSelectedContentId] = useState(curatedContents[0]?.id ?? "");
+
+  useEffect(() => {
+    if (!selectedContentId && curatedContents[0]?.id) {
+      setSelectedContentId(curatedContents[0].id);
+      return;
+    }
+
+    if (selectedContentId && !curatedContents.some((item) => item.id === selectedContentId)) {
+      setSelectedContentId(curatedContents[0]?.id ?? "");
+    }
+  }, [curatedContents, selectedContentId]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -69,6 +86,7 @@ export const App = () => {
   }, [beginQuest, finishQuest, quests, selectedQuestId, state]);
 
   const selectedQuest = getQuestById(selectedQuestId) ?? quests[0];
+  const selectedContent = curatedContents.find((item) => item.id === selectedContentId) ?? curatedContents[0];
   const recommendedTitles = derived.recommendedQuestIds
     .map((questId) => getQuestById(questId)?.title)
     .filter(Boolean) as string[];
@@ -91,6 +109,21 @@ export const App = () => {
               challenge={derived.weeklyChallenge.challenge}
               progress={derived.weeklyChallenge.progress}
             />
+            <CuratedContentLibrary
+              items={curatedContents}
+              state={state}
+              selectedContentId={selectedContent?.id ?? ""}
+              onSelectContent={setSelectedContentId}
+            />
+            <CuratedContentImportPanel
+              onImport={(draft) => {
+                const result = importCuratedContent(draft);
+                if (result.item) {
+                  setSelectedContentId(result.item.id);
+                }
+                return { errors: result.errors };
+              }}
+            />
             <WorldMap
               quests={quests}
               state={state}
@@ -100,6 +133,13 @@ export const App = () => {
             <BossPanel state={state} onSelectQuest={setSelectedQuestId} />
           </div>
           <div className="stack">
+            {selectedContent && (
+              <CuratedContentDetail
+                item={selectedContent}
+                state={state}
+                onJumpToQuest={setSelectedQuestId}
+              />
+            )}
             {selectedQuest && (
               <QuestPanel
                 quest={selectedQuest}
