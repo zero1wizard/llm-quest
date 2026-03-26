@@ -35,26 +35,34 @@
 
 目标：从理解模型走向做产品。
 
-### Stage 4｜RAG 与知识系统
+### Stage 4｜AI Coding 实战（源自 aitutor）
+- AI Coding Assistant 基础（aitutor L1-L4）
+- 项目级 AI 指令与执行模式（aitutor L5-L8）
+- MCP、Subagent、Git Worktree 高级模式（aitutor L9-L17）
+
+来源：https://github.com/naorpeled/aitutor  
+目标：掌握与 AI coding agent 协作的真实工作流。
+
+### Stage 5｜RAG 与知识系统
 - Awesome LLM Apps
 - Dify / Langflow
 
 目标：把聊天升级成“有知识、有上下文”的系统。
 
-### Stage 5｜Agent 系统
+### Stage 6｜Agent 系统
 - AI Agents for Beginners
 - OpenClaw
 - AutoGPT（历史案例）
 
 目标：掌握 tool use、memory、planning、workflow 与 agent failure modes。
 
-### Stage 6｜多模态与视觉
+### Stage 7｜多模态与视觉
 - Stable Diffusion
 - Segment Anything
 
 目标：补齐图像与视觉基础模型认知。
 
-### Stage 7｜本地模型与交付工程
+### Stage 8｜本地模型与交付工程
 - Ollama
 - awesome-mcp-servers
 - Crawl4AI
@@ -89,7 +97,8 @@
 ### 方案 B｜逐步映射到现有 worlds / quests
 建议映射：
 - Foundations / LLM Core → `intro`
-- LLM Apps / RAG / Agents → `apps`
+- LLM Apps / AI Coding → `apps`
+- RAG / Agents → `apps`（续）
 - Multimodal / Deployment → `deep`
 
 ### 方案 C｜同时作为 Curated Content 的“课程骨架”

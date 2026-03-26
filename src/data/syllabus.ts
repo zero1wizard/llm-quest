@@ -2,6 +2,7 @@ export type SyllabusStageId =
   | "foundations"
   | "llm-core"
   | "llm-apps"
+  | "ai-coding"
   | "rag-systems"
   | "agents"
   | "multimodal"
@@ -49,26 +50,32 @@ export const syllabusStages: SyllabusStageDraft[] = [
     unlockCondition: "完成 LLM 核心认知阶段",
   },
   {
+    id: "ai-coding",
+    title: "Stage 4｜AI Coding 实战",
+    goal: "掌握与 AI coding agent 协作的工作流：context window、tools、prompt、project instructions、MCP、code review。",
+    unlockCondition: "完成 LLM 应用开发阶段",
+  },
+  {
     id: "rag-systems",
-    title: "Stage 4｜RAG 与知识系统",
+    title: "Stage 5｜RAG 与知识系统",
     goal: "把聊天机器人升级成具备知识检索、内容摄取与工作流能力的系统。",
     unlockCondition: "完成 LLM 应用开发阶段",
   },
   {
     id: "agents",
-    title: "Stage 5｜Agent 系统",
+    title: "Stage 6｜Agent 系统",
     goal: "掌握 tool use、memory、planning、workflow 与真实 Agent 架构。",
     unlockCondition: "完成 RAG 与知识系统阶段",
   },
   {
     id: "multimodal",
-    title: "Stage 6｜多模态与视觉",
+    title: "Stage 7｜多模态与视觉",
     goal: "建立图像生成与视觉基础模型认知，不把 AI 学成纯文本。",
     unlockCondition: "完成 Agent 系统阶段",
   },
   {
     id: "deployment",
-    title: "Stage 7｜本地模型与交付工程",
+    title: "Stage 8｜本地模型与交付工程",
     goal: "从 demo 走向可部署、可集成、可维护的完整 AI 系统。",
     unlockCondition: "完成多模态与视觉阶段",
   },
@@ -187,13 +194,58 @@ export const syllabusQuestDrafts: SyllabusQuestDraft[] = [
     recommendedNextQuestIds: ["syllabus-awesome-llm-apps"],
     tags: ["模板", "原型", "应用"],
   },
+  // ── Stage 4: AI Coding (from aitutor) ──────────────────────────────
+  {
+    id: "syllabus-aitutor-basics",
+    stageId: "ai-coding",
+    title: "AI Coding Assistant 基础",
+    repos: ["https://github.com/naorpeled/aitutor"],
+    difficulty: "新手",
+    prerequisites: ["syllabus-llm-app-templates"],
+    estimatedTime: "2-3 小时",
+    learnGoals: ["AI coding agent 本质", "observe-think-act loop", "context window", "token budget", "工具链初探"],
+    tasks: ["跑完 aitutor 前 4 课（入门+Context Window+Tools+Prompt）", "做交互式 quiz", "记录关键认知点"],
+    completionCriteria: ["能说清 AI coding assistant 的工作循环", "理解 context window 为什么重要"],
+    recommendedNextQuestIds: ["syllabus-aitutor-project-config"],
+    tags: ["AITutor", "Coding", "Agent"],
+  },
+  {
+    id: "syllabus-aitutor-project-config",
+    stageId: "ai-coding",
+    title: "项目级 AI 指令与执行模式",
+    repos: ["https://github.com/naorpeled/aitutor"],
+    difficulty: "进阶",
+    prerequisites: ["syllabus-aitutor-basics"],
+    estimatedTime: "2-3 小时",
+    learnGoals: ["AGENTS.md / CLAUDE.md", "plan vs execution mode", "hooks", "session memory", "persistent storage"],
+    tasks: ["跑完 aitutor 第 5-8 课", "给自己一个项目写一份 AGENTS.md", "测试 plan mode 和 execution mode 的差异"],
+    completionCriteria: ["能写出一份有效的项目级 AI 指令", "理解 agent 执行模式切换"],
+    recommendedNextQuestIds: ["syllabus-aitutor-advanced-patterns"],
+    tags: ["AGENTS.md", "Hooks", "Memory"],
+  },
+  {
+    id: "syllabus-aitutor-advanced-patterns",
+    stageId: "ai-coding",
+    title: "MCP、Subagent、Git Worktree 高级模式",
+    repos: ["https://github.com/naorpeled/aitutor"],
+    difficulty: "挑战",
+    prerequisites: ["syllabus-aitutor-project-config"],
+    estimatedTime: "3-4 小时",
+    learnGoals: ["MCP protocol", "skills", "subagents", "git worktrees", "batch tool calls", "deferred tools"],
+    tasks: ["跑完 aitutor 第 9-17 课", "挑一个 MCP server 分析调用流程", "做一次 subagent fan-out 实验"],
+    completionCriteria: ["能画出 MCP client-server 调用图", "理解 agent parallel / fan-out 与 single agent 的区别"],
+    recommendedNextQuestIds: ["syllabus-awesome-llm-apps"],
+    tags: ["MCP", "Subagent", "Git", "高级"],
+  },
+
+  // ── Stage 5: RAG ─────────────────────────────────────────────────
   {
     id: "syllabus-awesome-llm-apps",
     stageId: "rag-systems",
     title: "Awesome LLM Apps 案例拆解",
     repos: ["https://github.com/Shubhamsaboo/awesome-llm-apps"],
     difficulty: "进阶",
-    prerequisites: ["syllabus-llm-app-templates"],
+    prerequisites: ["syllabus-aitutor-advanced-patterns"],
     estimatedTime: "5-7 天",
     learnGoals: ["RAG 基础链路", "案例分析", "架构归纳"],
     tasks: ["拆 3 个 RAG/Agent 项目案例", "总结共通架构"],
